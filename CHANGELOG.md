@@ -9,6 +9,9 @@
 
 Not yet run on a phone, a Quest or an adapter:
 
+- **Quest: the latency figure read about 2.6 ms too high** at 120 Hz. It counted how long the headset takes to
+  show one of the app's own frames; the picture does not go that way, and the headset takes it later (measured on
+  a Quest 3S: 11.5 ms from its take to the panel lit, not 14.1). The picture is no sooner, only the figure is right.
 - **More from fpvDROID (2026-12-15)**, each change under its author's name:
   - **Analog: a weak signal gets 30 dB of gain** (was 15): about 6 dB less receiver noise, snow turned into a
     colour picture on fpvDROID's measurements. A strong one steps down after a second at the receiver's ceiling,
