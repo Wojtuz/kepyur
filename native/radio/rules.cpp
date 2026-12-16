@@ -58,6 +58,17 @@ bool drop_gone(std::vector<Pilot> &list, double resume_hz, Kind resume_kind, int
   return true;
 }
 
+double analog_centre(double hz, double fs) {
+  const double c0 = std::round(hz / 5e6) * 5e6;
+  if (fs < 40e6) return c0;
+  double best = c0, err = 1e18;
+  for (int k = -3; k <= 3; k++) {
+    const double c = c0 + k * 5e6, e = std::fabs(std::fabs(hz - c) - kBeside40);
+    if (e < err) err = e, best = c;
+  }
+  return best;
+}
+
 void FaultWindow::add(int64_t now_ms) {
   t_.push_back(now_ms);
   while (t_.size() > 3) t_.pop_front();

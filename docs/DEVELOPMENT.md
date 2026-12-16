@@ -163,6 +163,16 @@ filter (`Radio::set_comb`, Settings' Colour filter) is the whole-line separator 
 PAL. `PictureOpts::smooth_lines` came with it and has no setting. A held signal counts as locked for the app
 (`watch.locked`, and `video.holding` beside it).
 
+**The chip's blind spot, and Settings' Analog at 40 MS/s.** The chip takes out what lies at its own centre (its
+DC, `dc_restore.h`), and it tunes on a 5 MHz grid: with the centre nearest the channel that hole is in the video's
+swing, on one brightness. On a strong signal the repair puts it back; on a weak one the repair is off, and that
+brightness is sparkles (recorded 2026-12-16, an R4 VTX about 2 dB over the noise, `rec/spot-5770` against
+`rec/spot-5765`, the same spot with the chip one grid step lower and the same 7 MHz filter: 93.4 → 96.4 % of lines,
+26 → 1 fields coasted, the noise on the worst brightness 3 dB down). At 40 MS/s a watch tunes the chip beside the
+channel (`rules.h analog_centre`: 4.5 to 7.5 MHz, fpvDROID's off-centre tuning; `kp_live --rate 40`), which clears
+any transmitter's swing. At 20 MS/s it does not: the stream ends 10 MHz from its centre, and no step serves every
+transmitter (the one that clears a shallow sync puts the DC on a deep one's tip).
+
 Old decoder → this one, frames shown / lock losses / lines that found their hsync, noise added with `--cnr`:
 
 | recording | CNR | before | now |
@@ -370,6 +380,15 @@ The RTL8812BU sends both of its antennas in every sample. Settings → Video →
 in the app; one antenna in `kp_live` and the web version; `kp_live --antennas 2`) adds them in phase before the
 FM demodulator, each weighted by how clean it is (`native/dsp/combine.h`): the picture holds through fades that
 take out one antenna. The scan still listens on antenna A.
+
+How clean an antenna is, and the phase between the two, are measured in the 10 MHz around the carrier, not over the
+whole stream (2026-12-16; `combine.h`). Over the whole stream a weak carrier is under the estimate's floor, more so
+at 40 MS/s, and whatever else is in the stream counts as carrier: with the chip tuned beside the channel a tone
+16.4 MHz over its centre did, and two antennas were worse than one. Recorded R4 VTX at the edge, both antennas under
+the noise, lines that find their hsync with an 8 MHz channel filter (the weak start's), before → after: `rec/edge-gone` (20 MS/s)
+41.0 → 54.2 %; `rec/snow20` 18.3 → 19.7 % and the picture over its noise -4.2 → -3.8 dB; `rec/snow40` (the same
+spot at 40 MS/s, the chip beside the channel) 6.0 → 16.2 % and -6.9 → -2.3 dB. Strong takes decode as before. It
+costs the combiner a third more (PC: 30 → 41 ms a second of signal at 20 MS/s, 60 → 85 at 40).
 
 Diversity **Best** (`kp_live --antennas best`, `kp_replay --select`; debug: `--es diversity best|combine`, and
 `--ei antennas 1` for antenna A alone, which the settings no longer offer) receives on one antenna at a time,

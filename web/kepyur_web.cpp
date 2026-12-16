@@ -15,7 +15,7 @@
 //   channels                   text = the standard channels, [{"name":"R1","mhz":5658}, ...]
 //   diversity 0|1|2            one / combine / best, from the next watch
 //   comb 0|1                   NTSC chroma comb, from the next watch
-//   watchrate 1|2              analog watch at 40 / 20 MS/s (?debug)
+//   watchrate 1|2              analog watch at 40 / 20 MS/s, from the next watch (Settings' Analog at 40 MS/s)
 //   test RATE_SEL SECS         stream test (?debug)
 // Events: "status" every 250 ms; "osd" (HDZero, cols, rows, cells) whenever the watched VTX's screen changes.
 #include <emscripten.h>

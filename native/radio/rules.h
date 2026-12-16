@@ -62,6 +62,16 @@ Next next_watch(const std::vector<Pilot> &list, double resume_hz, Kind resume_ki
 // true says not to resume it (next_watch with resume_hz 0: the best of this scan, else idle).
 bool drop_gone(std::vector<Pilot> &list, double resume_hz, Kind resume_kind, int systems, int64_t scan_t0_ms);
 
+// The chip's centre for an analog watch of a carrier at hz, streaming at fs (fpvDROID's off-centre tuning,
+// Radio::offset_centre). The chip tunes on a 5 MHz grid and takes out what lies at its centre (its DC: dc_restore.h),
+// which is in the video's swing with the centre nearest the carrier. At 40 MS/s: the centre whose distance from the
+// carrier is nearest kBeside40, either side (4.5 to 7.5 MHz then), which keeps the swing of any transmitter clear of
+// the DC and inside the stream's flat band. At 20 MS/s: the nearest one. The stream ends 10 MHz from its centre and no
+// place beside it serves every transmitter: one that clears a sync 1.2 MHz deep has the DC on the tip of one 2 MHz
+// deep (recorded: channel_filter.cpp tip_reach).
+inline constexpr double kBeside40 = 6e6;
+double analog_centre(double hz, double fs);
+
 // Stream restarts during a watch: unstable at 3 or more within the last 5 s.
 class FaultWindow {
  public:

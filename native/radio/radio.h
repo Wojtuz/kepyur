@@ -76,8 +76,9 @@ public:
   void idle();
   // End a scan now: watch what it has found so far (as when it finishes), else idle. No-op outside a scan.
   void stop_scan();
-  // Debug, analog: the rate watch uses (2 = 20 MS/s, the default; 1 = 40 MS/s); takes effect on the next
-  // watch(). Also clears a 20 MS/s fallback. HDZero sets its rate from the format.
+  // Analog: the rate watch uses (2 = 20 MS/s, the default; 1 = 40 MS/s, the chip tuned beside the carrier: rules.h
+  // analog_centre; 20 all the same on USB 2); takes effect on the next watch(). Also clears a 20 MS/s fallback.
+  // HDZero sets its rate from the format.
   void set_watch_rate(int rate_sel);
 #if KP_HDZ
 #endif
@@ -207,6 +208,7 @@ private:
   Mode _mode = Mode::Idle;
   uint64_t _mode_epoch = 0;  // bumped on every mode change; the DSP thread restarts its state
   double _watch_hz = 0, _req_hz = 0;
+  double _req_centre = 0;  // tune(): the chip's centre where it was put beside the carrier (0: the nearest, as ever)
   Kind _watch_kind = Kind::Analog;
   int _req_rate = 1;
   int _scan_systems = kBoth;
@@ -216,6 +218,7 @@ private:
   double _gain_now = -1, _gain_max = 0;  // status: the gain in use (-1: the chip's AGC); the receiver's range
   Diversity _div_req = Diversity::One;  // set_diversity
   int _paths = 1;                       // what the adapter has
+  std::atomic<double> _beside{0};       // tune(): the carrier from the frequency the chip was asked for (Hz)
   std::atomic<int> _ants{1};            // antennas the watch listens to (DSP thread writes)
   std::atomic<int> _ant_active{-1};     // Best: the antenna receiving now (DSP thread writes); -1: not a Best watch
   FaultWindow _faults;            // stream restarts in this watch

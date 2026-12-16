@@ -356,7 +356,19 @@ static void test_analog_gain() {
   assert(r && std::fabs(r->size - 100) < 2);
 }
 
+// The chip's centre for an analog watch: beside the carrier at 40 MS/s, the nearest at 20.
+static void test_analog_centre() {
+  assert(analog_centre(5769e6, 40e6) == 5775e6);  // R4: 6 MHz under its centre
+  assert(analog_centre(5769e6, 20e6) == 5770e6);
+  for (double hz = 5362e6; hz <= 5945e6; hz += 0.5e6) {
+    const double c = analog_centre(hz, 40e6), d = std::fabs(hz - c);
+    assert(std::fmod(c, 5e6) == 0 && d >= 4.5e6 && d <= 7.5e6);
+    assert(std::fabs(hz - analog_centre(hz, 20e6)) <= 2.5e6);
+  }
+}
+
 int main() {
+  test_analog_centre();
   test_gain_control();
   test_analog_gain();
   test_scan_nothing_ever();

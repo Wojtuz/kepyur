@@ -25,8 +25,9 @@ void Radio::reset_analog() {
 }
 
 // Watch at 20 MS/s: half the samples of 40, and a bank has 390 us to be shipped in instead of 185, which no host
-// has missed (at 40 a phone drawing by GPU was late 50 times a minute, 2026-12-03). 40 MS/s is the debug rate
-// (set_watch_rate), with its fallback to 20 (watch_fault). Both on a 40 MHz channel: at 20 MHz width the OFDM
+// has missed (at 40 a phone drawing by GPU was late 50 times a minute, 2026-12-03). 40 MS/s is a setting
+// (set_watch_rate), with its fallback to 20 (watch_fault) and not on USB 2: there the chip is tuned beside the carrier
+// (rules.h analog_centre), its DC out of the picture. Both on a 40 MHz channel: at 20 MHz width the OFDM
 // CCA/AGC froze the LA in 120-sample runs (wifi-sdr RxSettings::wide). At 20 MS/s wifi-sdr gives the stream the
 // chip's 20 MHz receive filter, but only at a fixed gain (Auto is one: analog_gain.h AnalogGain); with the chip's own
 // gain control (set_gain < 0) it has the 40 MHz one, and what lies 10 to 20 MHz from the centre folds into the
@@ -45,7 +46,7 @@ int Radio::begin_watch_analog() {
   for (auto &v : _lat) v = 0;
   _snr_db = -1;
   _vstats = {}, _fps = 0;  // the last channel's lock until the new decoder's first second: not this one's
-  return _fallback && _watch_rate == 1 ? 2 : _watch_rate;
+  return (_fallback || !_superspeed) && _watch_rate == 1 ? 2 : _watch_rate;
 }
 
 // out_b: path B beside it (the 8812BU's word carries both antennas: wifi-sdr stream_cu.h).
@@ -81,7 +82,7 @@ void Radio::unpack(const Bank &b, std::vector<cf> &out, std::vector<cf> *out_b) 
 // 20 MS/s for the rest of the session; true when it
 // did (the bank in hand is from the old stream). A link that cannot carry 40 MS/s restarts every 0.2-0.3 s
 // (Chrome's WebUSB: ~14k transfers/s against the 24.4k needed); a healthy one runs minutes without one. (Only
-// with the debug rate now: a watch is at 20 MS/s unless asked otherwise.)
+// with the 40 MS/s setting: a watch is at 20 MS/s unless asked otherwise.)
 bool Radio::watch_fault(double hz) {
   {
     const int64_t t = now_ms();
@@ -160,15 +161,18 @@ void Radio::measure_snr(const std::vector<cf> &iq, double fs) {
 
 void Radio::watch_analog(Bank &b) {
   const auto t_in = Clock::now();
-  double req;
+  double req, req_centre;
   int req_rate;
   {
     std::lock_guard<std::mutex> l(_m);
     req = _req_hz;
+    req_centre = _req_centre;
     req_rate = _req_rate;
   }
-  // ignore banks from before the retune (or the rate change of a fallback)
+  // ignore banks from before the retune (or the rate change of a fallback; or the same carrier with the chip not
+  // yet beside it)
   if (std::fabs(b.centre_hz + b.shift_hz - req) > 1e3 || b.fs != wsdr::Receiver::rate_of(req_rate)) return;
+  if (req_centre > 0 && b.centre_hz != req_centre) return;
   if (!_fe || b.fs != _fe_fs || b.shift_hz != _fe_shift) {
     _fe = std::make_shared<FrontEnd>(b.fs, b.shift_hz, [this](const Frame &f) { on_frame(f); }, DecoderOpts{},
                                      PictureOpts{.comb = _watch_comb.load(), .strips = _strips.load()});
@@ -183,7 +187,7 @@ void Radio::watch_analog(Bank &b) {
       best = two && _div_req == Diversity::Best;
     }
     if (asked && !two) KP_LOGW("radio: one antenna (the adapter has one path)");
-    _combiner = two ? std::make_unique<Combiner>(Combiner::skew_for(b.fs), best, b.fs) : nullptr;
+    _combiner = two ? std::make_unique<Combiner>(Combiner::skew_for(b.fs), best, b.fs, b.shift_hz) : nullptr;
     _ants = two ? 2 : 1;
     _ant_active = best ? 0 : -1;
     if (two) KP_LOGI("radio: two antennas, %s", best ? "the cleaner one at a time" : "combined");
