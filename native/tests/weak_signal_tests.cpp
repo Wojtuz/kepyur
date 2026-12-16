@@ -136,6 +136,20 @@ static void a_weak_start_gets_the_narrower_filter() {
   CHECK(f.width() == 8);
 }
 
+// A weak signal's levels read deeper than the transmitter's sync is: with a depth from clean lines the filter goes by
+// that, and a block in which that depth reads far too deep does not widen it; without one, by the levels.
+static void a_clean_depth_sizes_the_filter() {
+  for (const float ref : {1.15f, 0.f}) {
+    ChannelFilter f(kFs, kFs, 0);
+    float widest = 0;
+    for (int i = 0; i < 100; i++) {
+      f.steer({false, 5, kTip, kTip + 1.8f, i == 50 ? ref * 1.4f : ref}, 65536 / kFs);
+      widest = std::max(widest, f.width());
+    }
+    CHECK(widest == (ref > 0 ? 7 : 11));
+  }
+}
+
 // A faded signal through a decoder with the switches o, once (whole: the clean signal's pictures). What came out, how
 // many of its pictures begin where the clean signal's do, whether the last 8 are the clean signal's to a rounding, and
 // whether the signal was kept all through: the lock never lost, one acquisition, no re-phase, every picture out and
@@ -805,6 +819,7 @@ static const TestCase kCases[] = {
     KP_CASE(noisy_by_how_much_of_the_time),
     KP_CASE(the_channel_filter_stays_through_a_wavering_sync),
     KP_CASE(a_weak_start_gets_the_narrower_filter),
+    KP_CASE(a_clean_depth_sizes_the_filter),
     KP_CASE(the_grid_is_held_through_a_fade),
     KP_CASE(a_weak_signal_from_the_start),
     KP_CASE(nothing_for_a_moment_and_for_long),

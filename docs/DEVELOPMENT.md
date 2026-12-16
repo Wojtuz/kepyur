@@ -153,8 +153,9 @@ themselves:
 - `--no-coast`: through a dropout the lines and fields run on for as long as the lock had lasted, 5 s at most,
   instead of the lock being given up after half a second. The screen shows snow for that long.
 - `--no-filter`: a low-pass 7 to 13 MHz wide ahead of the discriminator while the sync is noisy
-  (`channel_filter.h`; the status line has `sync snr` and `filter N MHz`), and what it takes of the colour
-  given back (`filter_colour.h`).
+  (`channel_filter.h`; the status line has `sync snr` and `filter N MHz at` its middle `(levels N spectrum N`: the
+  width each rule asks for), and the log a line each time it comes in or changes width), and what it takes of the
+  colour given back (`filter_colour.h`).
 - `--no-levels`: the sync levels follow a transmitter whose signal jumps or slides with the picture's
   brightness (`sync_levels.h`).
 
@@ -172,6 +173,18 @@ brightness is sparkles (recorded 2026-12-16, an R4 VTX about 2 dB over the noise
 channel (`rules.h analog_centre`: 4.5 to 7.5 MHz, fpvDROID's off-centre tuning; `kp_live --rate 40`), which clears
 any transmitter's swing. At 20 MS/s it does not: the stream ends 10 MHz from its centre, and no step serves every
 transmitter (the one that clears a shallow sync puts the DC on a deep one's tip).
+
+**How wide the filter is.** By the sync depth the decoder has from clean lines, smoothed over 0.3 s, and by that
+alone once there is one (2026-12-17). Before, the wider of two: six times the deepest sync seen in the last minute,
+and far enough to reach the sync tip where the spectrum shows it. Flights with an R4 VTX whose sync is 1.12 MHz deep
+(7 MHz) had the filter at 9 to 11 MHz in a quarter of the weak moments: where a fade ends the clean depth reads 1.4
+to 1.6 MHz for a few ms, and the deepest seen kept that. And on `rec/edge-near` with noise added the spectrum had
+the tip 1.5 MHz too far out: 10 MHz, against 7 the picture over its noise -2.0 → -0.4 dB at `--cnr 9` and -6.8 →
+-4.7 dB at 6 (lines 79.9 → 89.8 % and 39.4 → 50.0 %). The two old rules still size the filter of a watch that has
+had no clean lines yet. Flown since, before the smoothing: 7 MHz every time it came in, and four times 9 MHz for 3 to
+9 ms; with the smoothing not yet. Below about 60 % the lines figure of one replay
+jumps by several points with a start 10 ms later; judge a weak-signal change by the picture over its noise on a still
+scene, or over several `--start`s.
 
 Old decoder → this one, frames shown / lock losses / lines that found their hsync, noise added with `--cnr`:
 

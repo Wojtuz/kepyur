@@ -397,7 +397,7 @@ void Radio::log_status_analog() {
   KP_LOGI("status: watch %.1f MHz, antennas %d (a %.0f b %.0f dB), cpu demod %.0f%% decode %.0f%%, dropped usb "
           "%llu decode %llu, restarts %llu, dropped banks %llu, "
           "reopens %llu, gain retries %u, %s %s%s lock %.2f fps %.0f, acq %llu lost %llu rephase %llu, holds %llu, fields "
-          "coasted %llu, sync snr %.0f, filter %.0f MHz (%llu changes), cpu time: demod %.0f%% "
+          "coasted %llu, sync snr %.0f, filter %.0f MHz at %+.2f (levels %.0f spectrum %.0f, %llu changes), cpu time: demod %.0f%% "
           "decode %.0f%%, usb gaps 2/5/8 ms: %llu/%llu/%llu, latency usb queue %.1f demod %.1f decode queue %.1f "
           "decode %.1f field %.1f display %.1f screen %.1f = %.1f ms", _watch_hz / 1e6, _ants.load(), _ant_snr[0],
           _ant_snr[1], _load * 100, _dload * 100,
@@ -407,6 +407,7 @@ void Radio::log_status_analog() {
           (unsigned long long)_vstats.acquisitions, (unsigned long long)_vstats.losses,
           (unsigned long long)_vstats.rephases, (unsigned long long)_vstats.holds,
           (unsigned long long)_vstats.fields_coasted, _vstats.sync_snr, _vstats.filter_mhz,
+          _vstats.filter_centre, _vstats.filter_levels, _vstats.filter_spectrum,
           (unsigned long long)_vstats.filter_changes, _cpu * 100, _dcpu * 100,
           (unsigned long long)_usb_gaps[0].load(), (unsigned long long)_usb_gaps[1].load(),
           (unsigned long long)_usb_gaps[2].load(), _lat[0], _lat[1], _lat[2], _lat[3], _lat[4],
