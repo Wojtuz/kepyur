@@ -116,6 +116,11 @@ public:
 private:
   static constexpr float kOn = 24, kOff = 36, kDepths = 6, kMinMhz = 7, kMaxMhz = 13;
   static constexpr float kMinDepth = 1.0f;  // MHz: a sync depth below any transmitter's (they are 1.3 to 2.0)
+  // The width with no depth seen yet (a watch that began weak). kMaxMhz let so much noise in that a signal at the
+  // edge was mostly sparkles: a recorded R4 VTX 2 dB under the noise had 22 % of its lines find their hsync at 13 MHz,
+  // 41 % at 8 and 45 % at 7. Not kMinMhz: a transmitter that swings wider keeps a little room where the spectrum
+  // shows no carrier to widen it by.
+  static constexpr float kUnknownMhz = 8;
   // While acquiring (see above): a mean this far off the middle (MHz) puts the filter there, and none further than
   // kAcqReach; the filter is given up after kAcqGiveUpS without a lock, and not put in again for kAcqRestS. (Not
   // acquire.h's kAcqS: that is how long a stretch is.)

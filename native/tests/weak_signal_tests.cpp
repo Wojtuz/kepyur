@@ -128,6 +128,14 @@ static void the_channel_filter_stays_through_a_wavering_sync() {
   CHECK(f.width() == 0);  // out, a second and a half after the sync turned clean for good
 }
 
+// A watch that began weak has no sync depth to size the filter by (the levels read too shallow): kUnknownMhz then, not
+// the widest (channel_filter.h).
+static void a_weak_start_gets_the_narrower_filter() {
+  ChannelFilter f(kFs, kFs, 0);
+  for (int i = 0; i < 100; i++) f.steer({false, 5, kTip, kTip + 0.4f, 0}, 65536 / kFs);
+  CHECK(f.width() == 8);
+}
+
 // A faded signal through a decoder with the switches o, once (whole: the clean signal's pictures). What came out, how
 // many of its pictures begin where the clean signal's do, whether the last 8 are the clean signal's to a rounding, and
 // whether the signal was kept all through: the lock never lost, one acquisition, no re-phase, every picture out and
@@ -796,6 +804,7 @@ static const TestCase kCases[] = {
     KP_CASE(the_fold_finds_the_hsync),
     KP_CASE(noisy_by_how_much_of_the_time),
     KP_CASE(the_channel_filter_stays_through_a_wavering_sync),
+    KP_CASE(a_weak_start_gets_the_narrower_filter),
     KP_CASE(the_grid_is_held_through_a_fade),
     KP_CASE(a_weak_signal_from_the_start),
     KP_CASE(nothing_for_a_moment_and_for_long),

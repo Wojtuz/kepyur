@@ -59,9 +59,8 @@ void ChannelFilter::steer(const Sync &s, double seconds) {
     }
     return;
   }
-  // (no depth worth the name seen yet: as wide as for the transmitter that swings widest, which costs the others
-  // some of the gain and breaks no picture)
-  const float by_levels = _depth >= kMinDepth ? std::clamp(std::round(kDepths * _depth), kMinMhz, kMaxMhz) : kMaxMhz;
+  // (no depth worth the name seen yet: kUnknownMhz, and wider only where the spectrum shows the tip further out)
+  const float by_levels = _depth >= kMinDepth ? std::clamp(std::round(kDepths * _depth), kMinMhz, kMaxMhz) : kUnknownMhz;
   const float by_spectrum = _tip_reach > 0 ? std::min(std::round(2 * (_tip_reach + kTipRoomMhz)), kMaxMhz) : 0.f;
   const float w = std::max(by_levels, by_spectrum);
   if (width <= 0 || std::fabs(w - width) >= 2) want.width = w;
