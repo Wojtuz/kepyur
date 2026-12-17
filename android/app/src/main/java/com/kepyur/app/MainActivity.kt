@@ -458,7 +458,7 @@ open class MainActivity : Activity() {
         placeStats(rs)
         controls.setChannel(v.channel.substringBefore(" ·"))
         placeControls(letterboxDp)
-        stripes.show(v.left, v.right, v.pulse)
+        stripes.show(v.edge, v.pulse)
         staticView.running = v.showStatic
         // the usb test runs idle: the panel stays out of its way
         val sheet = if (testRunning) Sheet.NONE else sheetFor(state, m, flying)
@@ -485,7 +485,7 @@ open class MainActivity : Activity() {
         if (s != AppState.RUNNING) { controls.hide(); if (panelShown) showPanel(false) }   // no stale panel after a replug
         if (s == AppState.RUNNING || unplugged) card.hide() else {   // unplugged mid-flight: the video view's own warning, no card
             card.visibility = View.VISIBLE
-            staticView.running = false; stripes.show(Tone.NONE, Tone.NONE, false)   // nothing animates under the card
+            staticView.running = false; stripes.show(Tone.NONE, false)   // nothing animates under the card
         }
         val again = { c: Context -> primaryButton(c, "Try again", R.drawable.ic_refresh) { closeRadio(); state = AppState.NO_ADAPTER; connect() } }
         when (s) {
