@@ -133,6 +133,7 @@ int Radio::begin_watch_hdz() {
   _band = hdz::Band::Wide;
   _probe = {};
   _vstat = {};
+  _picture_poor = false;
   _last_frame_ms = -1;
   _osd = {}, _osd_gen++;
   for (auto &v : _hlat) v = 0;
@@ -602,7 +603,8 @@ void Radio::decode_hdz_loop() {
   });
   double busy = 0, cpu_t0 = thread_cpu_s();
   int64_t t0 = now_ms();
-  uint64_t decoded_at_last = _decoded;
+  uint64_t decoded_at_last = _decoded, dropped_at_last = 0;
+  PictureGrade grade(kPoorDamaged, kOkDamaged);  // the damaged share of each frame, and the frames the front end lost
   double lat_sum[7] = {};  // this second's frames (or strips): usb_q, resample, front_end, equalize, decode_q, decode, frame
   int lat_n = 0;
   while (!_stop) {
@@ -628,6 +630,7 @@ void Radio::decode_hdz_loop() {
       // (and a VTX that changed mode: the picture before is of another size)
       const bool first = watch != rendered_watch || mode != rendered_mode;
       if (first) std::fill(rgbx.begin(), rgbx.end(), 0), hidden.clear();  // (nothing before to keep)
+      if (watch != rendered_watch) grade.reset(), _picture_poor = false, dropped_at_last = 0;
       out = rgbx.data() + size_t(row0) * 8 * mode->w * 4;
       hide = hidden.from(*mode, row0);
       next_row = 0, end_row = row1 - row0;
@@ -650,6 +653,7 @@ void Radio::decode_hdz_loop() {
       if (row1 == mode->rows) {  // a frame is done: with its last strip
         _decoded++;
         _last_frame_ms = now_ms();
+        grade.add(hidden.damaged_share(*mode), 1, _last_frame_ms), _picture_poor = grade.poor();
       }
       const auto tb = Clock::now();
       for (int i = 0; i < 4; i++) lat_sum[i] += ms_between(ts[i], ts[i + 1]);
@@ -667,6 +671,10 @@ void Radio::decode_hdz_loop() {
       std::lock_guard<std::mutex> l(_m);
       _hfps = static_cast<float>((d - decoded_at_last) * 1000.0 / (t - t0));
       decoded_at_last = d;
+      // frames the front end began and lost count as wholly damaged (_vstat is a second old at most)
+      if (_vstat.dropped > dropped_at_last)
+        grade.add(1.f, double(_vstat.dropped - dropped_at_last), t), _picture_poor = grade.poor();
+      dropped_at_last = _vstat.dropped;
       for (int i = 0; i < 7; i++) _hlat[i] = lat_n ? static_cast<float>(lat_sum[i] / lat_n) : 0, lat_sum[i] = 0;
       lat_n = 0;
       const double cpu = thread_cpu_s();
@@ -768,6 +776,7 @@ Radio::WatchNow Radio::now_hdz() {
   w.bars = w.locked ? evm_bars(static_cast<float>(_vstat.evm_db)) : 0;
   w.load = std::max({_load, _load_b, _fload, _eload, _hdload});
   w.latency_ms = 0;
+  w.poor = w.locked && _picture_poor;
   if (_hlat[6] > 0) {
     for (float v : _hlat) w.latency_ms += v;
     w.latency_ms += _display_ms + _screen_ms;

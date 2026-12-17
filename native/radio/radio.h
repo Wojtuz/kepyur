@@ -24,6 +24,7 @@
 #include "combine.h"
 #include "blind_spot_repair.h"
 #include "analog_gain.h"
+#include "picture_grade.h"
 #include "rules.h"
 #include "spectrum.h"
 #include "video.h"
@@ -102,6 +103,12 @@ public:
   // HDZero: how many picture rows a strip has, from the next frame on. kHdzStripRows unless said: 80 lines, 1.9 ms
   // of picture, 9 strips a frame.
   static constexpr int kHdzStripRows = 10;
+  // The picture grade's lines (picture_grade.h: poor past the first, ok again past the second): analog by the sync's
+  // depth over its noise (DecoderStats::sync_snr), HDZero by the share of its 8 x 8 halves damaged (blocks.h).
+  // shortcut: first guess from recordings, confirm in the air
+  static constexpr float kPoorSyncSnr = 4.f, kOkSyncSnr = 6.f;
+  // shortcut: first guess from recordings, confirm in the air
+  static constexpr float kPoorDamaged = 0.15f, kOkDamaged = 0.10f;
   void set_hdz_strip_rows(int rows) { _hdz_rows = rows; }
   // What a watch does with the adapter's two antennas, from the next watch on (the scan listens on A).
   // One (the default): antenna A. Combine: both combined (analog: added in phase, dsp/combine.h; HDZero: carrier
@@ -196,6 +203,7 @@ private:
     int bars;           // 0 while not locked
     double load;        // the busiest stage
     double latency_ms;  // 0: none yet
+    bool poor;          // locked, and the picture grade says it is hard to fly on (the apps' edges)
   };
   uint64_t drops() const;  // every queue's, since open()
 
@@ -246,6 +254,7 @@ private:
   std::thread _dsp;
   std::atomic<bool> _stop{false};
   std::atomic<bool> _strips{false};   // set_strips
+  std::atomic<bool> _picture_poor{false};  // the watched system's PictureGrade, as its decode thread last set it
   std::atomic<int> _hdz_rows{kHdzStripRows};  // set_hdz_strip_rows
   std::atomic<float> _display_ms{0};  // note_display
   std::atomic<float> _screen_ms{0};   // note_screen

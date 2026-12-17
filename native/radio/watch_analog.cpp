@@ -46,6 +46,7 @@ int Radio::begin_watch_analog() {
   for (auto &v : _lat) v = 0;
   _snr_db = -1;
   _vstats = {}, _fps = 0;  // the last channel's lock until the new decoder's first second: not this one's
+  _picture_poor = false;
   return (_fallback || !_superspeed) && _watch_rate == 1 ? 2 : _watch_rate;
 }
 
@@ -259,7 +260,8 @@ void Radio::decode_analog_loop() {
   boost_thread("decode");
   std::shared_ptr<FrontEnd> cur;
   double busy = 0, cpu_t0 = thread_cpu_s();
-  int64_t t0 = now_ms();
+  int64_t t0 = now_ms(), graded_ms = 0;
+  PictureGrade grade(kPoorSyncSnr, kOkSyncSnr);
   while (!_stop) {
     DBlock blk;
     {
@@ -276,6 +278,7 @@ void Radio::decode_analog_loop() {
       _fps_t0_ms = now_ms();
       for (auto &s : _lat_sum) s = 0;
       _lat_n = 0;
+      grade.reset(), _picture_poor = false;
     }
     _lat_blk[0] = blk.usb_q_ms, _lat_blk[1] = blk.demod_ms;
     _lat_blk[2] = std::chrono::duration<float, std::milli>(ta - blk.t_done).count();
@@ -283,6 +286,10 @@ void Radio::decode_analog_loop() {
     cur->set_picture({.comb = _watch_comb.load(), .strips = _strips.load()});
     cur->decode(blk.d);
     busy += std::chrono::duration<double>(Clock::now() - ta).count();
+    if (const int64_t now = now_ms(); now - graded_ms >= 100) {  // the sync's noise, 10 times a second (0: not known)
+      graded_ms = now;
+      if (const float snr = cur->stats().sync_snr; snr > 0) grade.add(snr, 1, now), _picture_poor = grade.poor();
+    }
     {
       std::lock_guard<std::mutex> l(_dqm);
       if (_dpool.size() < 256) _dpool.push_back(std::move(blk.d));
@@ -425,6 +432,7 @@ Radio::WatchNow Radio::now_analog() {
   w.bars = w.locked ? snr_bars(_snr_db) : 0;
   w.load = std::max(_load, _dload);
   w.latency_ms = _lat[4] > 0 ? _lat[0] + _lat[1] + _lat[2] + _lat[3] + _lat[4] + _display_ms + _screen_ms : 0;
+  w.poor = w.locked && _picture_poor;
   return w;
 }
 

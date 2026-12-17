@@ -706,7 +706,8 @@ std::string Radio::status_json() {
       << ",\"name\":" << jstr(ch ? ch->name : "") << ",\"locked\":" << (w.locked ? "true" : "false")
       << ",\"fps\":" << w.fps << ",\"bars\":" << w.bars << ",\"antennas\":" << _ants.load()
       << ",\"latency_ms\":" << w.latency_ms << ",\"load\":" << w.load
-      << ",\"dropped\":" << drops() - _dropped_at_watch << ",\"usb\":\"" << usb << "\"}";
+      << ",\"dropped\":" << drops() - _dropped_at_watch << ",\"usb\":\"" << usb << "\""
+      << ",\"picture\":\"" << (w.poor ? "poor" : "ok") << "\"}";
   }
   // each system's own detail ("video" and what its pipeline measures), of the system watched last
 #if KP_HDZ
