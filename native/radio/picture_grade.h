@@ -13,8 +13,11 @@ class PictureGrade {
   PictureGrade(float line, float back) : line_(line), back_(back) {}
 
   // weight 0: ignored. A window closes on the first add kWindowMs or more after it opened, that add's value with it.
+  // Nothing added for 2 windows (no picture: lost, or another channel): forgotten, poor with it.
   void add(float value, double weight, int64_t now_ms) {
     if (weight <= 0) return;
+    if (last_ms_ >= 0 && now_ms - last_ms_ > 2 * kWindowMs) reset();
+    last_ms_ = now_ms;
     if (w_ == 0) t0_ = now_ms;
     sum_ += value * weight, w_ += weight;
     if (now_ms - t0_ < kWindowMs) return;
@@ -25,13 +28,13 @@ class PictureGrade {
     sum_ = w_ = 0;
   }
   bool poor() const { return poor_; }
-  void reset() { poor_ = false, sum_ = w_ = 0; }
+  void reset() { poor_ = false, sum_ = w_ = 0; }  // (keeps last_ms_: add() sets it)
 
  private:
   float line_, back_;
   bool poor_ = false;
   double sum_ = 0, w_ = 0;
-  int64_t t0_ = 0;
+  int64_t t0_ = 0, last_ms_ = -1;
 };
 
 }  // namespace kp

@@ -671,8 +671,9 @@ void Radio::decode_hdz_loop() {
       std::lock_guard<std::mutex> l(_m);
       _hfps = static_cast<float>((d - decoded_at_last) * 1000.0 / (t - t0));
       decoded_at_last = d;
-      // frames the front end began and lost count as wholly damaged (_vstat is a second old at most)
-      if (_vstat.dropped > dropped_at_last)
+      // frames the front end began and lost count as wholly damaged (_vstat is a second old at most): of the channel
+      // shown, and in a second with a picture (without one it is lost: the grade forgets, picture_grade.h)
+      if (rendered_watch == _watch_id && _hfps > 0 && _vstat.dropped > dropped_at_last)
         grade.add(1.f, double(_vstat.dropped - dropped_at_last), t), _picture_poor = grade.poor();
       dropped_at_last = _vstat.dropped;
       for (int i = 0; i < 7; i++) _hlat[i] = lat_n ? static_cast<float>(lat_sum[i] / lat_n) : 0, lat_sum[i] = 0;

@@ -205,6 +205,12 @@ static void test_picture_grade() {
   assert(!hi.poor());
   hi.add(1.f, 3, 600), hi.add(0.f, 1, 1100);
   assert(hi.poor());
+  // no readings for a while (the picture was lost): what came before is forgotten, poor with it
+  hi.add(1.f, 1, 1200);                       // a window opened before the gap ...
+  hi.add(0.f, 1, 1200 + 3 * PictureGrade::kWindowMs);
+  assert(!hi.poor());                         // ... is not closed with the readings after it
+  hi.add(0.f, 1, 1200 + 4 * PictureGrade::kWindowMs);
+  assert(!hi.poor());
 }
 
 static void test_hdz_channels() {  // what an HDZero scan visits: Raceband, the Lowband, E1, F1, F2, F4, by frequency
