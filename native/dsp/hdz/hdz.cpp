@@ -13,6 +13,7 @@ Decoder::Decoder(Options o)
       on_cells_([this](const uint8_t *cells, size_t n, const Mode &mode, int, int) {  // (no strips: whole frames)
         const Hide hide = hidden_ ? hidden_->from(mode, 0, hide_, hide_colour_) : Hide{};
         decode_frame(mode, cells, n, rgbx_.data(), &prof_, hidden_ ? &hide : nullptr);
+        last_mode_ = &mode;
         (*on_frame_)(rgbx_.data(), mode);
       }) {
   fe_.set_doubt(o.hide > 0);

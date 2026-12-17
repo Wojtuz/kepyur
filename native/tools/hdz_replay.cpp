@@ -130,7 +130,10 @@ int replay(const Args &a) {
   const auto out_frame = [&](const uint8_t *rgbx, size_t bytes) {
     if (std::fwrite(rgbx, 1, bytes, stdout) != bytes) die("cannot write frames");
   };
+  double dmg_sum = 0;  // this second's frames' damaged shares (the apps' picture grade), and how many
+  uint64_t dmg_n = 0, dropped_at = 0, next_s = 40000000;
   const hdz::Decoder::FrameFn on_frame = [&](const uint8_t *rgbx, const hdz::Mode &mode) {
+    dmg_sum += dec.damaged(), dmg_n++;
     if (!a.frames) return;
     const size_t bytes = size_t(mode.w) * mode.h * 4;
     last.assign(rgbx, rgbx + bytes);
@@ -176,6 +179,12 @@ int replay(const Args &a) {
     else dec.push(buf.data(), got, on_frame, b);
     wall += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     left -= got, pairs += got;
+    if (!bits && a.hide > 0 && pairs >= next_s) {  // with a Hide: the picture grade's measure, once a second
+      const uint64_t dropped = dec.status().dropped;
+      std::fprintf(stderr, "t=%5.1fs damaged %.3f (frames %llu, dropped %llu)\n", double(pairs) / 40e6,
+                   dmg_n ? dmg_sum / double(dmg_n) : 0.0, (unsigned long long)dmg_n, (unsigned long long)(dropped - dropped_at));
+      dmg_sum = 0, dmg_n = 0, dropped_at = dropped, next_s += 40000000;
+    }
     // frame periods since the last real frame, less one for the frame that would have come next
     while (last_mode && (pairs - last_at) * last_mode->fps() >= double(repeats + 2) * 40e6)
       out_frame(last.data(), last.size()), repeats++;

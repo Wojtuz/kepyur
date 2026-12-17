@@ -35,12 +35,15 @@ class Decoder {
   Status status() const { return fe_.status(); }
   const Osd &osd() const { return fe_.osd(); }  // the data link's state (same thread as push)
   Profile profile() const;  // seconds per stage so far
+  // The last frame's 8 x 8 halves past the hide's limit, over all of them (HideState::damaged_share); 0 without a Hide.
+  float damaged() const { return hidden_ && last_mode_ ? hidden_->damaged_share(*last_mode_) : 0.f; }
 
  private:
   FrontEnd fe_;
   std::vector<uint8_t> rgbx_;
   std::optional<HideState> hidden_;  // Options::hide (none: 0): blocks.h Hide's memory, of the picture in rgbx_
   float hide_, hide_colour_;
+  const Mode *last_mode_ = nullptr;
   const FrameFn *on_frame_ = nullptr;
   FrontEnd::FrameFn on_cells_;
   Profile prof_;  // blocks and colour
