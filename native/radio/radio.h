@@ -105,10 +105,11 @@ public:
   static constexpr int kHdzStripRows = 10;
   // The picture grade's lines (picture_grade.h: poor past the first, ok again past the second): analog by the sync's
   // depth over its noise (DecoderStats::sync_snr), HDZero by the share of its 8 x 8 halves damaged (blocks.h).
+  // Set on recordings by where the picture turns hard to fly on (docs/DEVELOPMENT.md, "Picture grade").
   // shortcut: first guess from recordings, confirm in the air
-  static constexpr float kPoorSyncSnr = 4.f, kOkSyncSnr = 6.f;
+  static constexpr float kPoorSyncSnr = 7.f, kOkSyncSnr = 9.f;
   // shortcut: first guess from recordings, confirm in the air
-  static constexpr float kPoorDamaged = 0.15f, kOkDamaged = 0.10f;
+  static constexpr float kPoorDamaged = 0.45f, kOkDamaged = 0.30f;
   void set_hdz_strip_rows(int rows) { _hdz_rows = rows; }
   // What a watch does with the adapter's two antennas, from the next watch on (the scan listens on A).
   // One (the default): antenna A. Combine: both combined (analog: added in phase, dsp/combine.h; HDZero: carrier

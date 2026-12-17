@@ -302,6 +302,36 @@ Not taken: their analog speed work (4765a41: it meets kepyur's own vectorised de
 USB stream's framing rewrite and the patched wifi-sdr it needs (1b94654, a387d56), the watch-side HDZero speed-ups
 of c8acbf9 (their radio), the spectrum tab (ac45db5).
 
+## Picture grade
+
+The edges turn amber when the watch's status says `"picture":"poor"` (`radio/picture_grade.h`): a half second's
+mean of the picture's own measure past a line, ok again past a second one. Lines in `radio/radio.h`, set on
+recordings (2026-12-17) by where a frame turns hard to fly on; not yet checked in the air.
+
+- **Analog, `sync_snr`** (the sync's depth over its noise): poor under 7, ok over 9. `kp_replay` prints it.
+
+  | recording | sync snr (per second) | picture |
+  |---|---|---|
+  | `rec-164411`, `edge-near`, `ab-still` | 110-270 | clean |
+  | `ab-move` | 20-72 | clean |
+  | `ab-still --cnr 3` | 15-17 (4.5 the first second) | sparkles, flyable |
+  | `edge-snowy`, `spot-5765`, `spot-5770` | 10-14 | snowy, flyable |
+  | `edge-gone` (held) | 2.8-5.9 | the room barely there |
+  | `snow20`, `snow40` (held) | 1.6-3.5 | snow |
+
+  (`bench1m-*`, `edge1-4-*`, `far-*`: no analog carrier found, read 0, left out.)
+- **HDZero, damaged share** (the 8 x 8 halves past the hide's limit, frames lost counted whole): poor over 0.45,
+  ok under 0.30. `hdz_replay` prints it each second.
+
+  | recording | damaged | picture |
+  |---|---|---|
+  | `r1-g12` | 0 | clean |
+  | `r1-g12 --snr 12` / `10` | 0.06 / 0.19 | a few sparkles: the hide covers them |
+  | `phone-124122` (the fade) | 0.04-0.19, 1-5 frames lost a second | clean to the eye |
+  | `osd-kepyur-g33-4s` | 0.03-0.18 | clean to the eye |
+  | `r1-g12 --snr 8` | 0.44 | busy blocks, the room still readable |
+  | `r1-g12 --snr 7` / `6` / `5` | 0.59 / 0.73 / 0.85 | hard to fly on |
+
 ## Speed
 
 `kp_replay` ends with the CPU each stage took per second of signal, on one core. `scripts/phone.sh bench` builds it
