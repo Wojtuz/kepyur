@@ -9,6 +9,7 @@
 
 #include "analog_gain.h"
 #include "cores.h"
+#include "picture_grade.h"
 #include "rules.h"
 
 #include <sched.h>
@@ -181,6 +182,29 @@ static void test_evm_bars() {
   assert(evm_bars(-22) == 4);
   assert(evm_bars(-40) == 4);
   assert(evm_bars(-5) == 1);
+}
+
+// The picture's grade: a window's mean past the line is poor, back past the other line is ok again, in between it
+// stays as it was; nothing changes while a window is open; weights count.
+static void test_picture_grade() {
+  PictureGrade lo(4.f, 6.f);  // lower is worse (analog sync_snr)
+  lo.add(10, 1, 0), lo.add(10, 1, 600);
+  assert(!lo.poor());
+  lo.add(3, 1, 700), lo.add(3, 1, 1200);
+  assert(lo.poor());
+  lo.add(5, 1, 1300), lo.add(5, 1, 1800);
+  assert(lo.poor());
+  lo.add(7, 1, 1900), lo.add(7, 1, 2400);
+  assert(!lo.poor());
+  lo.add(3, 1, 2500), lo.add(3, 0, 2600);
+  assert(!lo.poor());
+  lo.reset(), lo.add(1, 1, 3000);
+  assert(!lo.poor());
+  PictureGrade hi(0.15f, 0.10f);  // higher is worse (HDZero damaged share)
+  hi.add(0.f, 9, 0), hi.add(1.f, 1, 500);
+  assert(!hi.poor());
+  hi.add(1.f, 3, 600), hi.add(0.f, 1, 1100);
+  assert(hi.poor());
 }
 
 static void test_hdz_channels() {  // what an HDZero scan visits: Raceband, the Lowband, E1, F1, F2, F4, by frequency
@@ -386,6 +410,7 @@ int main() {
   test_fault_window();
   test_evm_bars();
   test_hdz_channels();
+  test_picture_grade();
   test_keep_on_core();
   test_front_end_pin();
   std::puts("radio_unit: ok");
